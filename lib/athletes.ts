@@ -57,7 +57,12 @@ function parseAthletes(raw: string): Athlete[] {
     if (!ID_RE.test(id)) fail(`id "${id}" no válido (minúsculas, números y guiones)`);
     const token = String(a.token ?? "");
     if (token.length < 32) fail(`el token de "${id}" debe tener al menos 32 caracteres`);
-    const pin = a.pin === undefined || a.pin === null ? null : String(a.pin);
+    // ATHLETE_PIN_<ID> (p. ej. ATHLETE_PIN_ALVARO) sustituye al pin del JSON. Sirve
+    // para cambiar o recuperar un PIN sin reescribir ATHLETES, que suele estar
+    // marcada como Sensitive en Vercel y no se puede volver a leer.
+    const pinOverride = process.env[`ATHLETE_PIN_${id.toUpperCase().replace(/-/g, "_")}`];
+    const rawPin = pinOverride ? pinOverride : a.pin;
+    const pin = rawPin === undefined || rawPin === null ? null : String(rawPin);
     if (pin !== null && pin.length < 6) fail(`el pin de "${id}" debe tener al menos 6 caracteres`);
     const memoryRepo = String(a.memoryRepo ?? "");
     if (!REPO_RE.test(memoryRepo)) fail(`memoryRepo de "${id}" debe ser "usuario/repo"`);
